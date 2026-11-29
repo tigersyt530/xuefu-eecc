@@ -100,4 +100,25 @@ const oldTeacher4=teacher;teacher=function(){if(!is4())return oldTeacher4();$("a
 function list4(){let t=$("v4tag").value;$("sel").textContent="已選 "+selected.size+" 題";$("list").innerHTML=pool4().filter(q=>!t||q.tag===t).map(q=>'<details class="panel"><summary><label><input type="checkbox" '+(selected.has(q.id)?"checked":"")+' onchange="this.checked?selected.add(\''+q.id+'\'):selected.delete(\''+q.id+'\');document.getElementById(\'sel\').textContent=\'已選 \'+selected.size+\' 題\'"> '+q.tag+'｜'+q.skill+'｜'+q.n+'</label></summary>'+crop(q)+'<p>答案：'+fmt4(q.opts[q.key-1])+'</p><p>'+esc3(q.ex)+'</p></details>').join("")}
 for(let n of [10,15,20,25,30]){let a=balanced4(n),c=strands4.map(t=>a.filter(q=>q.tag===t).length);if(a.length!==n||new Set(a.map(q=>q.id)).size!==n||Math.max(...c)-Math.min(...c)>1)throw Error("balance test failed")}
 
+
+const historical4=bank.filter(q=>q.grade===4&&q.subject==="數學"&&q.year>=111&&q.year<=114);
+for(const q of historical4)q.provisional=true;
+const archive115=historical4.filter(q=>q.year===114).map(q=>({...q,id:"115-"+q.n,year:115,provisional:true,ex:"115年度索引與114年度題幹及答案一致；裁切及答案仍待原卷逐題核對。"+q.ex}));
+bank.push(...archive115);historical4.push(...archive115);
+const all4=()=>[...pool4(),...historical4];
+const archiveCrop4=crop;
+crop=function(q){if(!q.year||q.grade!==4||q.subject!=="數學")return archiveCrop4(q);let x=q.col?421:25,w=q.col?405:400,y=Math.max(0,q.top-12),ht=Math.min(1190.55,q.bottom+8)-y;return '<svg class="question" xmlns="http://www.w3.org/2000/svg" viewBox="'+x+' '+y+' '+w+' '+ht+'" role="img" aria-label="'+q.year+'年度第'+q.n+'題"><image href="../'+q.year+'-ma-4-paper-'+q.page+'.jpg" width="841.89" height="1190.55" preserveAspectRatio="none"/></svg><p class="muted">原卷過渡版・若分數或圖形不完整，請<a target="_blank" rel="noopener" href="../'+q.year+'-ma-4-paper-'+q.page+'.jpg">查看本題所在完整頁面</a>。</p>'};
+const prevHomeArchive=home;
+home=function(){prevHomeArchive();if(!is4())return;let t=$("type");t.add(new Option("111～115年度歷屆單卷（原卷過渡版）","archive"));t.add(new Option("跨年度考古題練習（原卷過渡版）","archiveMix"));let p=$("app").querySelector(".panel p");p.textContent="72道自編平衡題＋111～115年度歷屆練習（每年度25題）。兩種題庫獨立，不混入自編模擬。";settings()};
+const prevSettingsArchive=settings;
+settings=function(){if(!is4())return prevSettingsArchive();let t=$("type").value;if(t==="archive"){$("settings").innerHTML='<label>年度 <select id="year" onchange="archiveLinks()">'+[111,112,113,114,115].map(y=>'<option>'+y+'</option>').join("")+'</select></label><div id="archiveLinks"></div>';archiveLinks();return}if(t==="archiveMix"){$("settings").innerHTML='<p class="muted">歷屆原卷裁切尚待逐題重建與核對；114、115年度現有索引相同，跨年度抽題暫不重複抽取115。</p><label>題數 <select id="count"><option>10</option><option>15</option><option>20</option><option selected>25</option></select></label>';return}prevSettingsArchive();if(t==="weak")$("settings").innerHTML=$("settings").innerHTML.replace(/新版待複習 \d+ 題/,"自編及歷屆待複習 "+all4().filter(q=>missed[q.id]).length+" 題")};
+function archiveLinks(){let y=Number($("year").value);$("archiveLinks").innerHTML='<p>本年度25題。原卷過渡版，分數、圖形及答案仍待逐題核對。</p><p class="muted">'+(y===115?"115年度索引與114年度相同，仍使用115年度原卷圖片，尚未確認是否完全相同。":"")+'</p><a href="../'+y+'-ma-4-paper.pdf" target="_blank" rel="noopener">查看完整原始試卷</a>'}
+const prevBeginArchive=begin;
+begin=function(){if(!is4())return prevBeginArchive();let t=$("type").value;if(!["archive","archiveMix","weak"].includes(t))return prevBeginArchive();let y=Number($("year")?.value),n=Number($("count")?.value||25);identity(()=>{let a=t==="archive"?historical4.filter(q=>q.year===y).sort((a,b)=>a.n-b.n):t==="archiveMix"?shuffle(historical4.filter(q=>q.year!==115)).slice(0,n):shuffle(all4().filter(q=>missed[q.id])).slice(0,n);start(a)})};
+const prevReviewArchive=reviewHistory;
+reviewHistory=function(){if(!is4())return prevReviewArchive();identity(()=>{wrong=all4().filter(q=>missed[q.id]);answers={};if(wrong.length)showReview(0);else $("app").innerHTML='<section class="panel"><h2>四年級錯題中心</h2><p>目前沒有待複習題目。</p><button onclick="home()">返回</button></section>'})};
+const prevTeacherArchive=teacher;
+teacher=function(){if(!is4())return prevTeacherArchive();mode="teacher";$("app").innerHTML='<section class="panel"><h2>四年級教師題庫</h2>'+selectors()+'<label>來源 <select id="ty" onchange="teacherList()"><option value="">全部</option><option value="new">自編題</option>'+[111,112,113,114,115].map(y=>'<option>'+y+'</option>').join("")+'</select></label><select id="tt" onchange="teacherList()"><option value="">所有知識點</option>'+[...new Set(all4().map(q=>q.tag))].map(t=>'<option>'+esc3(t)+'</option>').join("")+'</select><button onclick="start(all4().filter(q=>selected.has(q.id)))">練習所選題目</button><button onclick="printSelected()">列印組卷</button><p id="sel"></p><div id="list"></div></section>';teacherList()};
+for(const y of [111,112,113,114,115]){if(historical4.filter(q=>q.year===y).length!==25)throw Error("archive count "+y)}
+
 home();</script></body></html>
